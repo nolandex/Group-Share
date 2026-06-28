@@ -3,20 +3,25 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: WhatsApp Patungan Bot API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: bots
+    description: Bot management
+  - name: groups
+    description: Group management
+  - name: stats
+    description: Dashboard statistics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +29,154 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /bots:
+    get:
+      operationId: listBots
+      tags: [bots]
+      summary: List all bots
+      responses:
+        "200":
+          description: List of bots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bot"
+    post:
+      operationId: addBot
+      tags: [bots]
+      summary: Add a new bot number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddBotRequest"
+      responses:
+        "201":
+          description: Bot added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bot"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bots/{botId}:
+    delete:
+      operationId: removeBot
+      tags: [bots]
+      summary: Remove a bot
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bot removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bots/{botId}/pairing-code:
+    get:
+      operationId: getPairingCode
+      tags: [bots]
+      summary: Get pairing code for a bot
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pairing code info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairingCodeResponse"
+        "404":
+          description: Bot not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /groups:
+    get:
+      operationId: listGroups
+      tags: [groups]
+      summary: List all groups across all bots
+      responses:
+        "200":
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Group"
+
+  /groups/{groupId}/price:
+    put:
+      operationId: setGroupPrice
+      tags: [groups]
+      summary: Set total price for a group
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetPriceRequest"
+      responses:
+        "200":
+          description: Price updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "404":
+          description: Group not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Get dashboard overview stats
+      responses:
+        "200":
+          description: Dashboard statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +187,112 @@ components:
       required:
         - status
 
+    Bot:
+      type: object
+      properties:
+        id:
+          type: string
+        nomor:
+          type: string
+        folderSesi:
+          type: string
+        status:
+          type: string
+          enum: [connecting, connected, disconnected, waiting_pairing]
+        groupCount:
+          type: integer
+        pairingCode:
+          type: string
+          nullable: true
+      required:
+        - id
+        - nomor
+        - folderSesi
+        - status
+        - groupCount
+
+    AddBotRequest:
+      type: object
+      properties:
+        nomor:
+          type: string
+      required:
+        - nomor
+
+    PairingCodeResponse:
+      type: object
+      properties:
+        pairingCode:
+          type: string
+          nullable: true
+        status:
+          type: string
+      required:
+        - status
+
+    Group:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        botId:
+          type: string
+        botNomor:
+          type: string
+        memberCount:
+          type: integer
+        totalPrice:
+          type: integer
+        pricePerPerson:
+          type: number
+      required:
+        - id
+        - name
+        - botId
+        - botNomor
+        - memberCount
+        - totalPrice
+        - pricePerPerson
+
+    SetPriceRequest:
+      type: object
+      properties:
+        totalPrice:
+          type: integer
+      required:
+        - totalPrice
+
+    DashboardStats:
+      type: object
+      properties:
+        totalBots:
+          type: integer
+        connectedBots:
+          type: integer
+        totalGroups:
+          type: integer
+        totalMembers:
+          type: integer
+      required:
+        - totalBots
+        - connectedBots
+        - totalGroups
+        - totalMembers
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
